@@ -25,6 +25,10 @@ Eight categories, all held locally as files on the operator's machine:
 Identifiers are the display names from chat. No real names, e-mail addresses,
 payment details or platform identifiers are collected - the server has no access
 to any of those in the first place, see [data minimisation](#data-minimisation-by-design).
+One exception lies **outside** the agent: for voluntarily linking a renamed
+account (see below), the chat connector on the streamer's machine
+(Streamer.bot) keeps the last seen display name per platform ID. The ID itself
+never reaches the agent.
 
 Alongside these sits a further body of data, mentioned here only for
 completeness: the **agent's own state** - its mood, energy level, current
@@ -39,12 +43,13 @@ loop](technology.md#the-feedback-loop).
 | --- | --- |
 | Conversation history | up to a configurable volume. Once it is reached, the older part is condensed into a diary entry and taken out of the history; the verbatim text then stays in an archive for a period (default 14 days) and is deleted |
 | Diary | indefinite. Entries older than a week (configurable) are combined into a retrospective; the replaced entries stay in an archive for a period and are then deleted, the retrospective remains |
-| Viewer profiles | indefinite, until the operator deletes or the person concerned objects |
+| Viewer profiles | indefinite, until the operator deletes or the person concerned objects. If a name passes to someone else, the predecessor's profile is set aside and **deleted after 180 days** unless they take it back (see [Objecting](#objecting)) |
 | Moderation records | the escalation level decays automatically over time; the records themselves remain |
 | Community knowledge | indefinite |
 | Invented past | indefinite |
 | Voice profile | until the streamer deletes it in the menu. There are **no backup copies**: deleting removes it completely |
 | Operational logs | a fixed period; older files are deleted at startup |
+| Requests when checking for updates | on the operator's server **at most seven days**: the access logs are rotated daily, seven are kept; Forgejo itself does not record individual requests. What GitHub keeps is up to GitHub (see [below](#checking-for-updates)) |
 
 The **verbatim text** of a conversation is thus kept only for a period - what
 remains is its condensed version in the diary. Up to 0.6.5.15a this said
@@ -202,6 +207,23 @@ reply would receive anyway. An **endpoint of its own**, by contrast, is a
 further provider with its own excerpt - whoever sets one should count it among
 the processors.
 
+### When the agent speaks on its own
+
+Since 0.6.7.00117-alpha the agent can break a silence in chat on its own. This
+is **off by default**; the operator switches it on and chooses whether the
+reply appears in chat, by voice or both. It runs **only while the stream is
+live**.
+
+What is new is that something goes out **without anyone having written**. When
+it has been quiet for a while, the
+[pre-decision](#the-pre-decision-in-chat) receives a fixed system message ("it
+has been quiet for a while") instead of a chat message - together with the
+persona's chat rules and the last 15 history entries as usual. If it decides to
+speak, the same message goes to the main language model with the full context,
+as for a chat message. No new recipients are added, and only the agent's reply
+is stored, like any other. By default it stays quiet after two messages without a reply,
+until someone writes again.
+
 ### The voice check stays on the device
 
 Since 0.6.6.50000-alpha the agent can learn the streamer's voice. The streamer
@@ -260,16 +282,52 @@ alternative; here it is the other way round. The row is in the table because
 the paper has to name the paths leading **out** of local operation too, not only
 those leading in.
 
-Two qualifications, so the claim holds:
+Three qualifications, so the claim holds:
 
 - **Models have to be fetched once.** Recognition, speech output and a local
   language model need an internet connection during setup. **No user data**
   goes out in the process - things are only downloaded. Afterwards no
   connection is required to operate.
+- **Checking for updates goes out all the same.** Since 0.6.7 Remi AI asks
+  hourly for a new version - without user data, but with IP address and time
+  (see [below](#checking-for-updates)).
 - **The client is a separate question.** The server has no platform connection
   (see [Data minimisation](#data-minimisation-by-design)); the link to Twitch,
   YouTube or Discord sits with the frontend. "Local" refers to processing
   inside the agent, not to the chat platform behind it.
+
+### Checking for updates
+
+Since 0.6.7 Remi AI updates itself from its own release. For that it checks at
+start and then **hourly** whether there is a new version. It downloads only
+once the operator confirms, and applies it at the next start. This is an
+outward connection that did not exist before - even in otherwise fully local
+operation.
+
+- **What goes out:** a request for the release of the selected channel
+  (`stable` or `nightly`) and, after confirmation, the download. **No user
+  data**: no history, no profile, no configuration, no identifier of the
+  installation.
+- **Who sees it:** GitHub, where the release is hosted. As with any request,
+  the provider sees the **IP address and the time**. During the closed test
+  phase a read token goes along. It belongs to the operator's account and is
+  the same for all testers: it marks the request as authorised, not the
+  person.
+- **The second source:** if GitHub does not answer, Remi AI asks a Forgejo of
+  the operator's on their server in Germany - only if a separate access file
+  is present for it. The same details arise there, and they end up **with the
+  operator themselves**: IP address, time and the requested file in the
+  server's access logs. They are rotated daily and kept for **at most seven
+  days**; Forgejo itself does not record individual requests. Here, too, the
+  read token is the same for everyone; there are no individual accounts for
+  testers.
+- **Checking cannot be switched off at present.** Without a read token the
+  request still goes out but finds nothing during the test phase. In a
+  developer clone only a notice appears and nothing is downloaded - the check
+  happens all the same.
+
+A fresh install via the runner (`run.bat`) also fetches the release from
+GitHub, with the same details - once, during setup.
 
 ### And the opposite pole: fully external operation
 
@@ -496,8 +554,31 @@ took part in the conversation under their display name.
 
 **And that name is no fixed reference.** Anyone can change their display name
 at any time; unlike the streaming platform, the agent does not recognise a
-person under a changed name. An old diary entry can then no longer be linked
-to any current profile.
+person under a changed name **by itself**. An old diary entry can then no
+longer be linked to any current profile.
+
+**Anyone who wants to links the new name to the old one themselves** - with
+the command `!umbenannt`. Whether both names belong to the same person is
+checked by the chat connector via the platform ID; the command takes no name,
+so nobody can take over someone else's profile. The agent only receives the
+pair of names. The **profile** and the **moderation records** are transferred
+- a rename therefore does not reset the escalation level. An objection lodged
+under either name keeps applying to the linked profile. Diary and history stay
+unchanged under the old name.
+
+**And if a name changes owner?** A name that was given up can later go to
+someone else. Since the agent keeps profiles by name, the newcomer would
+otherwise keep writing into the predecessor's profile. The chat connection
+recognises the change by the platform identifier and tells the agent **only
+that** the name has a new owner - no identifier, no person. The agent then
+**sets aside** the predecessor's profile and moderation records; the newcomer
+starts without either. The predecessor can take their profile back with
+`!umbenannt` under their new name - only they can, because the chat
+connection alone decides, via the identifier, who is entitled to it. **A
+set-aside profile is deleted after 180 days.** At most one is set aside per
+name; if the same name changes owner again, the older one is deleted. Diary
+and history stay unchanged here too: the same name can stand for two people
+there, and the agent may confuse them in its narration.
 
 The invented past is the persona's backstory and usually does not concern
 viewers at all. Both are **not time-limited**; anyone who still wants an entry
