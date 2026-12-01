@@ -110,7 +110,9 @@ Daten das Gerät verlassen:
 
 **Beide Enden der Skala lassen sich einstellen.** Zeigt die Konfiguration auf
 ein selbst betriebenes Sprachmodell und eine lokale Stimme, verlässt bei
-lokaler Erkennung - der Vorgabe - **nichts mehr** die Maschine. Zeigen
+lokaler Erkennung - der Vorgabe - **nichts mehr** die Maschine, bis auf das
+stündliche Nachsehen nach Updates (ohne Nutzerdaten, aber mit IP-Adresse und
+Uhrzeit; Einzelheiten in `docs/de/daten.md`). Zeigen
 umgekehrt alle vier Stufen auf Dienste, verlässt praktisch alles das Gerät,
 und zwar an **bis zu vier verschiedene Anbieter**: der Ton an den Erkenner,
 der Verlauf an das Sprachmodell, der gesprochene Satz an die Stimme, und je
