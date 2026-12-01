@@ -26,6 +26,11 @@ Acht Kategorien, alle lokal als Dateien auf der Maschine des Betreibers:
 Bezeichner sind die Anzeigenamen aus dem Chat. Es werden keine Klarnamen,
 E-Mail-Adressen, Zahlungsdaten oder Plattform-Identifikatoren erhoben - der
 Server hat zu alldem gar keinen Zugang, siehe [Datensparsamkeit](#datensparsamkeit-im-entwurf).
+Eine Ausnahme liegt **außerhalb** des Agenten: für die freiwillige Verknüpfung
+nach einer Umbenennung (siehe unten)
+merkt sich die Chat-Anbindung auf dem Rechner des Streamers (Streamer.bot) je
+Plattform-Kennung den zuletzt gesehenen Anzeigenamen. Die Kennung selbst
+erreicht den Agenten nie.
 
 Daneben liegt ein weiterer Datenbestand, der hier nur der Vollständigkeit halber
 steht: der **Zustand des Agenten selbst** - seine Stimmung, sein Energieniveau,
@@ -40,12 +45,13 @@ nicht mehr auf. Wie er entsteht und warum es ihn gibt, steht bei der
 | --- | --- |
 | Gesprächsverlauf | bis zu einem einstellbaren Umfang. Ist er erreicht, wird der ältere Teil zu einem Tagebucheintrag verdichtet und aus dem Verlauf genommen; der Wortlaut liegt danach noch eine Frist im Archiv (Vorgabe 14 Tage) und wird dann gelöscht |
 | Tagebuch | unbefristet. Einträge, die älter als eine Woche sind (einstellbar), werden zu einem Rückblick zusammengefasst; die ersetzten Einträge liegen eine Frist im Archiv und werden dann gelöscht, der Rückblick bleibt |
-| Zuschauerprofile | unbefristet, bis der Betreiber löscht oder die betroffene Person widerspricht |
+| Zuschauerprofile | unbefristet, bis der Betreiber löscht oder die betroffene Person widerspricht. Geht ein Name an jemand anderen, wird das Profil des Vorgängers beiseitegelegt und **nach 180 Tagen gelöscht**, wenn er es nicht zurückholt (siehe [Widerspruch](#widerspruch)) |
 | Moderationsvorgänge | die Eskalationsstufe sinkt zeitgesteuert von selbst; die Vorgänge selbst bleiben |
 | Gemeinschaftswissen | unbefristet |
 | Erfundene Vergangenheit | unbefristet |
 | Stimmprofil | bis der Streamer es im Menü löscht. Es gibt **keine Sicherungskopien**: Löschen entfernt es vollständig |
 | Betriebsprotokolle | feste Frist, ältere Dateien werden beim Start gelöscht |
+| Zugriffe beim Nachsehen nach Updates | auf dem Server des Betreibers **höchstens sieben Tage**: die Zugriffsprotokolle werden täglich gewechselt, sieben werden vorgehalten; Forgejo selbst schreibt einzelne Anfragen nicht mit. Was GitHub aufbewahrt, bestimmt GitHub (siehe [unten](#das-nachsehen-nach-updates)) |
 
 Der **Wortlaut** eines Gesprächs bleibt damit nur befristet - was bleibt, ist
 seine verdichtete Fassung im Tagebuch. Bis 0.6.5.15a stand hier, ältere
@@ -209,6 +215,23 @@ dessen, was die Antwort ohnehin bekäme. Ein **eigener Endpunkt** dagegen ist
 ein weiterer Anbieter mit eigenem Ausschnitt - wer einen einstellt, sollte ihn
 in der Auftragsverarbeitung mitzählen.
 
+### Wenn der Agent von sich aus spricht
+
+Seit 0.6.7.00117-alpha kann der Agent eine Stille im Chat von sich aus brechen.
+Das ist **standardmäßig aus**; der Betreiber schaltet es ein und wählt, ob die
+Antwort im Chat, über die Stimme oder in beiden erscheint. Es läuft **nur
+während des Streams**.
+
+Neu daran ist, dass etwas hinausgeht, **ohne dass jemand geschrieben hat**.
+Ist es eine Zeit lang still, bekommt die
+[Vorentscheidung](#die-vorentscheidung-im-chat) statt einer Chatnachricht eine
+feste Systemnachricht ("es ist eine Weile still") - dazu wie sonst die
+Chat-Regeln der Persona und die letzten 15 Einträge des Verlaufs. Entscheidet
+sie zu sprechen, geht dieselbe Nachricht mit dem vollen Kontext an das
+Haupt-Sprachmodell, wie bei einer Chatnachricht. Neue Empfänger kommen nicht
+hinzu, und gespeichert wird nur die Antwort des Agenten, wie jede andere. In der
+Vorgabe schweigt er nach zwei Meldungen ohne Antwort, bis wieder jemand schreibt.
+
 ### Die Stimmprüfung bleibt auf dem Gerät
 
 Seit 0.6.6.50000-alpha kann der Agent die Stimme des Streamers kennenlernen.
@@ -269,16 +292,52 @@ Alternative; hier ist es umgekehrt. Die Zeile steht in der Tabelle, weil das
 Papier auch die Wege benennen muss, die **aus** dem lokalen Betrieb
 herausführen - nicht nur die hinein.
 
-Zwei Einschränkungen, damit die Aussage trägt:
+Drei Einschränkungen, damit die Aussage trägt:
 
 - **Modelle müssen einmal geladen werden.** Erkennung, Sprachausgabe und ein
   lokales Sprachmodell brauchen bei der Einrichtung eine Internetverbindung.
   Dabei gehen **keine Nutzerdaten** hinaus - es wird nur heruntergeladen. Im
   Betrieb danach ist keine Verbindung nötig.
+- **Das Nachsehen nach Updates geht trotzdem hinaus.** Seit 0.6.7 fragt
+  Remi AI stündlich nach einem neuen Stand - ohne Nutzerdaten, aber mit
+  IP-Adresse und Uhrzeit (siehe [unten](#das-nachsehen-nach-updates)).
 - **Der Client ist eine eigene Frage.** Der Server hat keine Plattform-Anbindung
   (siehe [Datensparsamkeit](#datensparsamkeit-im-entwurf)); die Verbindung zu
   Twitch, YouTube oder Discord besteht beim Frontend. „Lokal" bezieht sich auf
   die Verarbeitung im Agenten, nicht auf die Chat-Plattform dahinter.
+
+### Das Nachsehen nach Updates
+
+Seit 0.6.7 aktualisiert sich Remi AI aus dem eigenen Release. Dafür sieht es
+beim Start und danach **stündlich** nach, ob es einen neuen Stand gibt.
+Geladen wird erst, wenn der Betreiber es bestätigt, eingespielt beim nächsten
+Start. Das ist eine Verbindung nach außen, die es vorher nicht gab - auch im
+sonst vollständig lokalen Betrieb.
+
+- **Was hinausgeht:** eine Anfrage nach dem Release des eingestellten Kanals
+  (`stable` oder `nightly`) und, nach Bestätigung, der Download. **Keine
+  Nutzerdaten**: kein Verlauf, kein Profil, keine Konfiguration, keine
+  Kennung der Installation.
+- **Wer es sieht:** GitHub, wo das Release liegt. Wie bei jedem Abruf sieht
+  der Anbieter die **IP-Adresse und die Uhrzeit**. Während der geschlossenen
+  Testphase geht ein Lese-Token mit. Er gehört zum Konto des Betreibers und
+  ist für alle Tester derselbe: er weist den Abruf als berechtigt aus, nicht
+  die Person.
+- **Die zweite Quelle:** Antwortet GitHub nicht, fragt Remi AI ein Forgejo
+  des Betreibers auf dessen Server in Deutschland - nur, wenn dafür eine
+  eigene Zugangsdatei vorliegt. Dort fallen dieselben Angaben an, und sie
+  landen **beim Betreiber selbst**: IP-Adresse, Uhrzeit und die abgerufene
+  Datei in den Zugriffsprotokollen des Servers. Sie werden täglich gewechselt
+  und **höchstens sieben Tage** vorgehalten; Forgejo selbst schreibt einzelne
+  Anfragen nicht mit. Auch hier ist der Lese-Token für alle derselbe; eigene
+  Konten für Tester gibt es nicht.
+- **Abschalten lässt sich das Nachsehen derzeit nicht.** Ohne Lese-Token geht
+  die Anfrage trotzdem hinaus, findet während der Testphase aber nichts. In
+  einem Entwicklerklon erscheint nur ein Hinweis, geladen wird dort nichts -
+  nachgesehen wird trotzdem.
+
+Eine frische Installation über den Runner (`run.bat`) lädt das Release
+ebenfalls von GitHub, mit denselben Angaben - einmal, bei der Einrichtung.
 
 ### Und der Gegenpol: vollständig fremder Betrieb
 
@@ -515,8 +574,33 @@ Anzeigenamen am Gespräch teilnahm.
 
 **Und dieser Name ist kein fester Bezug.** Jeder kann seinen Anzeigenamen
 jederzeit ändern; anders als die Streaming-Plattform erkennt der Agent eine
-Person unter einem geänderten Namen nicht wieder. Ein alter Tagebucheintrag
-lässt sich dann keinem aktuellen Profil mehr zuordnen.
+Person unter einem geänderten Namen **nicht von selbst** wieder. Ein alter
+Tagebucheintrag lässt sich dann keinem aktuellen Profil mehr zuordnen.
+
+**Wer möchte, verknüpft den neuen Namen selbst mit dem alten** - mit dem
+Befehl `!umbenannt`. Ob beide Namen zur selben Person gehören, prüft die
+Chat-Anbindung über die Plattform-Kennung; der Befehl nimmt keinen Namen
+entgegen, niemand kann also ein fremdes Profil übernehmen. Der Agent bekommt
+nur das Namenspaar. Übertragen werden das **Profil** und die
+**Moderationsvorgänge** - eine Umbenennung setzt die Eskalationsstufe also
+nicht zurück. Ein Widerspruch, der unter einem der beiden Namen eingelegt
+wurde, gilt für das verknüpfte Profil weiter. Tagebuch und Verlauf bleiben
+unverändert unter dem alten Namen.
+
+**Und wenn ein Name den Besitzer wechselt?** Ein aufgegebener Name kann
+später an jemand anderen gehen. Weil der Agent Profile nach Namen führt,
+schriebe der Neue sonst in das Profil des Vorgängers weiter. Die
+Chat-Anbindung erkennt den Wechsel an der Plattform-Kennung und meldet dem
+Agenten **nur, dass** der Name einen neuen Besitzer hat - keine Kennung, keine
+Person. Der Agent legt daraufhin Profil und Moderationsvorgänge des
+Vorgängers **beiseite**; der Neue beginnt ohne beides. Der Vorgänger kann sein
+Profil mit `!umbenannt` unter seinem neuen Namen zurückholen - nur er, weil
+allein die Chat-Anbindung über die Kennung entscheidet, wem der Anspruch
+zusteht. **Nach 180 Tagen wird ein beiseitegelegtes Profil gelöscht.** Je
+Name liegt höchstens eines beiseite; wechselt derselbe Name erneut den
+Besitzer, wird das ältere gelöscht. Tagebuch und Verlauf bleiben auch hier
+unverändert: Dort kann derselbe Name für zwei Personen stehen, und der Agent
+kann sie in Erzählungen verwechseln.
 
 Die erfundene Vergangenheit ist die Hintergrundgeschichte der Persona und
 betrifft Zuschauer in der Regel gar nicht. Beide sind **nicht befristet**;
