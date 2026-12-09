@@ -43,7 +43,7 @@ nicht mehr auf. Wie er entsteht und warum es ihn gibt, steht bei der
 
 | Kategorie | Aufbewahrung |
 | --- | --- |
-| Gesprächsverlauf | bis zu einem einstellbaren Umfang. Ist er erreicht, wird der ältere Teil zu einem Tagebucheintrag verdichtet und aus dem Verlauf genommen; der Wortlaut liegt danach noch eine Frist im Archiv (Vorgabe 14 Tage) und wird dann gelöscht |
+| Gesprächsverlauf | bis zu einem einstellbaren Umfang. Ist er erreicht, wird der ältere Teil zu einem Tagebucheintrag verdichtet und aus dem Verlauf genommen; der Wortlaut liegt danach im Archiv, bis Verlauf und Archiv zusammen einen einstellbaren Gesamtumfang überschreiten, mindestens aber eine Frist (Vorgabe 14 Tage), und wird dann gelöscht, das Älteste zuerst. In der Vorgabe ist der Gesamtumfang so groß wie der Verlauf selbst: nach der Frist bleibt dann höchstens so viel Wortlaut im Archiv, wie zusammen mit dem Verlauf in diesen Umfang passt. Wird Remi länger nicht benutzt, bleibt dieser Rest auch über die Frist hinaus liegen, bis der Verlauf wieder wächst |
 | Tagebuch | unbefristet. Einträge, die älter als eine Woche sind (einstellbar), werden zu einem Rückblick zusammengefasst; die ersetzten Einträge liegen eine Frist im Archiv und werden dann gelöscht, der Rückblick bleibt |
 | Zuschauerprofile | unbefristet, bis der Betreiber löscht oder die betroffene Person widerspricht. Geht ein Name an jemand anderen, wird das Profil des Vorgängers beiseitegelegt und **nach 180 Tagen gelöscht**, wenn er es nicht zurückholt (siehe [Widerspruch](#widerspruch)) |
 | Moderationsvorgänge | die Eskalationsstufe sinkt zeitgesteuert von selbst; die Vorgänge selbst bleiben |
@@ -61,7 +61,8 @@ Tagebuch und erfundene Vergangenheit bleiben - das ist ihr Zweck, und es ist
 der Punkt, an dem ein Betreiber eine bewusste Entscheidung treffen muss.
 
 **Zur Größenordnung.** Im Wortlaut hält der Agent einen begrenzten Ausschnitt
-vor, dazu für die Frist des Archivs die zuletzt verdichteten Abschnitte. Zum
+vor, dazu im Archiv die zuletzt verdichteten Abschnitte - so viel, wie der
+eingestellte Gesamtumfang fasst, mindestens für die Frist des Archivs. Zum
 Vergleich: Die Streaming-Plattform selbst hält den vollständigen Chatverlauf
 üblicherweise über Wochen vor. **Das Tagebuch dagegen reicht weiter zurück**
 als beides - nicht im Wortlaut, aber als Zusammenfassung über die ganze
@@ -187,6 +188,14 @@ Vertraulichkeitsabwägung trifft, sollte sie einzeln ansehen:
 | **Erfundene Vergangenheit** | eine **Anekdote, die der Agent selbst erfunden und als solche ausgezeichnet hat** - aus der Hintergrundgeschichte der Persona. Als Person kommt darin in der Regel nur der Streamer vor | aus |
 | **Erledigt-Prüfung** | nach **jeder Antwort**, solange im jüngsten Tagebucheintrag etwas offen ist: die offenen Punkte und der letzte Wortwechsel - die Nachricht samt Absender und die Antwort darauf | an, sobald die Gedächtnispflege läuft |
 | **Unterbrechen** | während der Agent spricht und jemand dazwischenredet: das Gesagte des Agenten, der Zwischenstand der Erkennung und ein Auszug des Verlaufs | aus |
+| **Erinnerung aus dem Archiv** | bei **jeder Anfrage** die Nachricht (in Voice schon der Zwischenstand der Erkennung) und das Verzeichnis des Archivs - Zeiten, Themen, Beteiligte. Bezieht sich die Frage auf früher, dazu **Auszüge aus dem archivierten Wortlaut** | aus |
+
+**Die Erinnerung liest den Wortlaut, das Haupt-Sprachmodell nicht.** Seit
+0.6.7.01386-alpha kann die Gedächtnispflege im Archiv nachsehen, wenn jemand
+nach Früherem fragt. Den archivierten Wortlaut liest dabei nur sie; an das
+Haupt-Sprachmodell geht eine kurze Zusammenfassung, für diese eine Antwort,
+und sie wird nicht in den Verlauf geschrieben. Läuft die Gedächtnispflege auf
+einem Endpunkt, sieht dessen Betreiber die Auszüge im Wortlaut.
 
 **Die Figurenbeschreibung ist keine Personendatei**, und sie steht hier trotzdem:
 sie ist der einzige Teil, den der Betreiber selbst geschrieben hat und über den
@@ -560,8 +569,15 @@ einem aktiven Chat binnen Stunden durch, und die Verdrängung erledigte
 schneller, was ein Löschbegehren erst hätte anstoßen müssen. **Das gilt nicht
 mehr.** Seither rollt der Verlauf nicht, er wird ab einem einstellbaren Umfang
 geschnitten, und der ältere Teil wird zu einem Tagebucheintrag verdichtet. Der
-Wortlaut verschwindet nach der Frist des Archivs (Vorgabe 14 Tage) - die
+Wortlaut verschwindet, sobald das Archiv seinen eingestellten Gesamtumfang
+überschreitet, frühestens nach der Frist (Vorgabe 14 Tage) - die
 Zusammenfassung bleibt, und mit ihr, wer darin genannt ist.
+
+**Auch das Archiv wird nicht nach Widerspruch gefiltert.** Es ist derselbe
+Verlauf, nur älter, und aus demselben Grund systemrelevant: herausgenommene
+Zeilen ließen die übrigen ohne Bezug. Sein Verzeichnis nennt je Abschnitt
+Zeit, Themen und Beteiligte; eine Zeile darin lebt und stirbt mit ihrer
+Datei.
 
 **Der Widerspruch erreicht das Tagebuch nicht, und ebenso wenig die erfundene
 Vergangenheit.** Er gilt dem, was der Agent im Chat über eine Person
