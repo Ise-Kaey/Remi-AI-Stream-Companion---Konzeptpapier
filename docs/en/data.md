@@ -41,7 +41,7 @@ loop](technology.md#the-feedback-loop).
 
 | Category | Retention |
 | --- | --- |
-| Conversation history | up to a configurable volume. Once it is reached, the older part is condensed into a diary entry and taken out of the history; the verbatim text then stays in an archive for a period (default 14 days) and is deleted |
+| Conversation history | up to a configurable volume. Once it is reached, the older part is condensed into a diary entry and taken out of the history; the verbatim text then stays in an archive until history and archive together exceed a configurable total volume, but at least for a period (default 14 days), and is then deleted, oldest first. By default the total volume equals the history itself: after the period, at most as much verbatim text stays in the archive as fits into this volume together with the history. If Remi is not used for a while, this remainder stays beyond the period until the history grows again |
 | Diary | indefinite. Entries older than a week (configurable) are combined into a retrospective; the replaced entries stay in an archive for a period and are then deleted, the retrospective remains |
 | Viewer profiles | indefinite, until the operator deletes or the person concerned objects. If a name passes to someone else, the predecessor's profile is set aside and **deleted after 180 days** unless they take it back (see [Objecting](#objecting)) |
 | Moderation records | the escalation level decays automatically over time; the records themselves remain |
@@ -59,7 +59,8 @@ and invented past persist - that is their purpose, and it is the point at
 which an operator has to make a conscious decision.
 
 **On scale.** Verbatim, the agent keeps a bounded excerpt, plus the most
-recently condensed segments for the archive period. For comparison: the
+recently condensed segments in the archive - as much as the configured total
+volume holds, at least for the archive period. For comparison: the
 streaming platform itself typically retains the complete chat log for weeks.
 **The diary, however, reaches further back** than either - not verbatim, but
 as a summary across the whole time of operation.
@@ -180,6 +181,14 @@ should look at them separately:
 | **Invented past** | an **anecdote the agent invented and marked as such itself** - from the persona's backstory. The only person who usually appears in it is the streamer | off |
 | **Settled check** | after **every reply**, as long as something is open in the newest diary entry: the open points and the last exchange - the message with its sender and the reply to it | on, once memory maintenance runs |
 | **Interrupting** | while the agent speaks and someone talks in between: what the agent has said, the interim recognition result and an excerpt of the history | off |
+| **Memory from the archive** | with **every request** the message (in voice already the interim recognition result) and the archive index - times, topics, people. If the question refers to something earlier, also **excerpts of the archived verbatim text** | off |
+
+**Memory reads the verbatim text, the main language model does not.** Since
+0.6.7.01386-alpha memory maintenance can look into the archive when someone
+asks about something earlier. Only it reads the archived verbatim text; the
+main language model gets a short summary, for this one reply, and it is not
+written into the history. If memory maintenance runs on an endpoint, its
+operator sees the excerpts verbatim.
 
 **The character description is not a file about people**, and it is listed here
 anyway: it is the one part the operator wrote themselves and may not think about
@@ -541,8 +550,14 @@ within hours in an active chat, and eviction did faster what an erasure
 request would first have had to set in motion. **That no longer holds.** Since
 then the history does not roll; it is cut once it reaches a configurable
 volume, and the older part is condensed into a diary entry. The verbatim text
-disappears after the archive period (default 14 days) - the summary remains,
+disappears once the archive exceeds its configured total volume, at the
+earliest after the archive period (default 14 days) - the summary remains,
 and with it whoever is named in it.
+
+**The archive is not filtered by objections either.** It is the same
+history, only older, and system-relevant for the same reason: lines taken
+out would leave the rest without reference. Its index names time, topics and
+people per section; a line in it lives and dies with its file.
 
 **Objecting does not reach the diary, nor the invented past.** It applies to
 what the agent has *accumulated* about a person in chat - preferences, traits,
